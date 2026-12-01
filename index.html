@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>કિસાન ખેતર ખાતાવહી</title>
+<meta name="theme-color" content="#8E1B1B">
+<meta name="description" content="ખેતર, ભાગિયા અને આખા વર્ષના ખર્ચ-વેચાણનો સહેલો હિસાબ">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@600;700;800&family=Mukta+Vaani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4ECCF; --paper2:#EBDFB8; --card:#FFFAEB; --ink:#2B1D12; --muted:#6B5640;
+  --red:#8E1B1B; --red2:#A83224; --onred:#FFF4DA; --haldi:#E0A01A; --green:#3B6A2A; --green2:#6E9B45;
+  --soil:#7A4E2D; --line:#D8C596; --rule:#E6D7AE; --sky:#F6DCA0; --neg:#A3261B; --pos:#2F6B21;
+  --font:"Mukta Vaani","Noto Sans Gujarati","Shruti",system-ui,sans-serif;
+  --disp:"Baloo Bhai 2","Mukta Vaani","Noto Sans Gujarati",system-ui,sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#1B140F; --paper2:#251B14; --card:#2A2019; --ink:#F3E7CC; --muted:#BFA886;
+    --red:#B8392D; --red2:#D24F3F; --onred:#FFF4DA; --haldi:#EDB33C; --green:#79AE55; --green2:#5E8D3E;
+    --soil:#C48E5E; --line:#4A3A2B; --rule:#3A2D22; --sky:#3A2A1C; --neg:#F08070; --pos:#9BD07A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1B140F; --paper2:#251B14; --card:#2A2019; --ink:#F3E7CC; --muted:#BFA886;
+  --red:#B8392D; --red2:#D24F3F; --onred:#FFF4DA; --haldi:#EDB33C; --green:#79AE55; --green2:#5E8D3E;
+  --soil:#C48E5E; --line:#4A3A2B; --rule:#3A2D22; --sky:#3A2A1C; --neg:#F08070; --pos:#9BD07A;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px 120px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--haldi);outline-offset:2px}
+
+/* header */
+.top{background:var(--red);color:var(--onred);margin:0 -14px;padding:12px 18px 0;position:relative}
+.top h1{font-family:var(--disp);font-weight:800;font-size:30px;margin:0;line-height:1.1}
+.top .sub{opacity:.9;font-size:15px;margin:2px 0 8px}
+.yearchip{position:absolute;right:14px;top:14px;background:rgba(255,244,218,.16);border:1px solid rgba(255,244,218,.5);color:var(--onred);border-radius:999px;padding:4px 12px;font-size:15px}
+.scene{display:block;width:calc(100% + 28px);margin:0 -14px;height:86px}
+
+/* farm tabs */
+.farms{display:flex;gap:8px;margin:14px 0 10px}
+.farms button{flex:1;padding:12px 8px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-family:var(--disp);font-weight:700;font-size:19px}
+.farms button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+
+/* ledger card */
+.ledger{background:var(--card);border:1px solid var(--line);border-radius:6px;position:relative;padding:12px 14px 12px 30px;margin:12px 0;
+  background-image:repeating-linear-gradient(var(--card) 0 37px, var(--rule) 37px 38px)}
+.ledger::before{content:"";position:absolute;left:14px;top:0;bottom:0;border-left:2px solid var(--red2);border-right:2px solid var(--red2);width:4px;opacity:.55}
+.ledger h2{font-family:var(--disp);font-size:21px;margin:0 0 4px;color:var(--red2)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-height:38px;padding:3px 0}
+.row .l{color:var(--muted)}
+.row .v{font-family:var(--disp);font-weight:700;font-size:20px;white-space:nowrap}
+.row.big .v{font-size:28px}
+.row.total{border-top:2px dashed var(--line);margin-top:4px;padding-top:8px}
+.neg{color:var(--neg)} .pos{color:var(--pos)}
+.who{font-family:var(--disp);font-size:22px;font-weight:700}
+.pct{display:inline-block;background:var(--haldi);color:#2B1D12;border-radius:8px;padding:0 8px;font-weight:700;font-size:16px;margin-left:6px}
+
+/* actions */
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.bb{border:none;border-radius:16px;padding:16px 10px;font-family:var(--disp);font-weight:700;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bb .ic{font-size:30px;line-height:1}
+.bb.add{background:var(--green);color:#fff}
+.bb.mic{background:var(--haldi);color:#2B1D12}
+.btn{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:600}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-family:var(--disp);font-size:21px;padding:14px;width:100%}
+.btn.red{background:var(--red);border-color:var(--red);color:var(--onred)}
+.btn.ghost{background:transparent}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btnrow .btn{flex:1}
+
+/* entries */
+.list{margin:6px 0 0;padding:0;list-style:none}
+.list li{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--rule)}
+.list li button{all:unset;display:flex;gap:12px;align-items:center;width:100%;cursor:pointer}
+.eic{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:var(--paper2);border-radius:12px;flex:none}
+.emid{flex:1;min-width:0}
+.emid b{display:block;font-weight:700}
+.emid small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eamt{font-family:var(--disp);font-weight:700;font-size:20px;white-space:nowrap}
+.sec{font-family:var(--disp);font-size:22px;margin:22px 0 4px}
+.empty{color:var(--muted);text-align:center;padding:20px 10px;border:2px dashed var(--line);border-radius:14px;margin:10px 0}
+
+/* form */
+.seg{display:flex;background:var(--paper2);border-radius:14px;padding:4px;gap:4px;margin:12px 0}
+.seg button{flex:1;border:none;background:transparent;border-radius:11px;padding:12px 6px;font-family:var(--disp);font-weight:700;font-size:18px}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 0 var(--line);color:var(--red2)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;font-size:15px;line-height:1.25;text-align:center;min-height:86px;justify-content:center}
+.tile .ic{font-size:30px}
+.tile[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#fff}
+label.f{display:block;margin:14px 0 4px;font-weight:700}
+.inp{width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:20px}
+.inp.amt{font-family:var(--disp);font-size:32px;font-weight:700;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{color:var(--muted);font-size:15px;margin:4px 0}
+.rulebox{background:var(--paper2);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:16px}
+.micbar{display:flex;align-items:center;gap:12px;background:var(--card);border:2px dashed var(--haldi);border-radius:16px;padding:12px;margin:12px 0}
+.micbtn{width:64px;height:64px;border-radius:50%;border:none;background:var(--haldi);font-size:30px;flex:none}
+.micbtn.on{background:var(--red2);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(224,160,26,.25)}}
+@media (prefers-reduced-motion:reduce){.micbtn.on{animation:none}}
+.heard{font-size:16px;color:var(--muted)}
+.heard b{color:var(--ink)}
+
+/* settings */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.card h3{font-family:var(--disp);margin:0 0 6px;font-size:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{border:2px solid var(--line);background:var(--paper2);border-radius:999px;padding:6px 12px;font-size:15px;font-weight:600}
+.chips button[aria-pressed="true"]{background:var(--haldi);border-color:var(--haldi);color:#2B1D12}
+.catrule{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.catrule span{flex:1}
+.catrule select{padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--paper2);font-size:15px}
+textarea.inp{font-size:14px;min-height:90px}
+.steps{padding-left:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;margin:12px 0;align-items:flex-start}
+.steps li::before{content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);color:var(--onred);display:grid;place-items:center;font-family:var(--disp);font-weight:700}
+
+/* nav */
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+nav.bot .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.bot button{border:none;background:none;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;font-size:14px;font-weight:600;color:var(--muted)}
+nav.bot button .ic{font-size:24px;line-height:1.2}
+nav.bot button[aria-current="page"]{color:var(--red2)}
+nav.bot button[aria-current="page"] .ic{transform:scale(1.12)}
+
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:12px;font-size:16px;z-index:40;max-width:90%;text-align:center;display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal .box{background:var(--card);border-radius:16px;padding:18px;max-width:420px;width:100%}
+.modal p{font-size:19px;margin:0 0 14px}
+table.cat{width:100%;border-collapse:collapse;font-size:16px}
+table.cat td{padding:6px 2px;border-bottom:1px solid var(--rule)}
+table.cat td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.tag{font-size:12px;border-radius:6px;padding:1px 6px;background:var(--paper2);color:var(--muted);margin-left:4px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 id="appTitle">કિસાન ખેતર ખાતાવહી</h1>
+    <div class="sub" id="ownerLine">ખેતર અને ભાગિયાનો આખા વર્ષનો હિસાબ</div>
+    <button class="yearchip" id="yearChip" type="button" aria-label="વર્ષ બદલો"></button>
+  </header>
+  <svg class="scene" viewBox="0 0 400 86" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="400" height="86" fill="var(--sky)"/>
+    <circle cx="330" cy="30" r="16" fill="var(--haldi)"/>
+    <path d="M0 52 Q70 34 150 48 T300 44 T400 46 V86 H0Z" fill="var(--green2)" opacity=".75"/>
+    <g transform="translate(52,30)"><rect x="0" y="12" width="34" height="20" fill="var(--soil)"/><path d="M-5 13 L17 -2 L39 13Z" fill="var(--red2)"/><rect x="13" y="20" width="8" height="12" fill="var(--paper2)"/></g>
+    <g transform="translate(118,22)"><rect x="5" y="16" width="4" height="20" fill="var(--soil)"/><circle cx="7" cy="12" r="12" fill="var(--green)"/></g>
+    <path d="M0 64 Q100 54 200 62 T400 60 V86 H0Z" fill="var(--green)"/>
+    <g stroke="var(--green2)" stroke-width="2" opacity=".7"><path d="M0 74 Q200 64 400 70"/><path d="M0 81 Q200 72 400 78"/></g>
+  </svg>
+  <main id="main"></main>
+</div>
+
+<nav class="bot" aria-label="મુખ્ય મેનુ"><div class="in">
+  <button data-v="home"><span class="ic">🏠</span>ઘર</button>
+  <button data-v="add"><span class="ic">➕</span>નોંધ ઉમેરો</button>
+  <button data-v="hisab"><span class="ic">📒</span>હિસાબ</button>
+  <button data-v="settings"><span class="ic">⚙️</span>સેટિંગ</button>
+</div></nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal" id="modal"><div class="box"><p id="mMsg"></p><div class="btnrow"><button class="btn ghost" id="mNo">ના</button><button class="btn red" id="mYes">હા</button></div></div></div>
+
+<script>
+(function(){
+"use strict";
+const KEY='khedut-chopdo-v1';
+const GD='૦૧૨૩૪૫૬૭૮૯';
+
+/* ---------- categories ---------- */
+const CATS=[
+ {id:'kharchi',n:'ખર્ચી / ઉપાડ',i:'💵',r:'bhagiya',k:['ખર્ચી','ખરચી','ઉપાડ','ઉધાર','રોકડ','એડવાન્સ','advance','હાથખર્ચી']},
+ {id:'dadiya',n:'દાડિયા',i:'👷',r:'shared',k:['દાડિયા','દાડીયા','દાડી','મજૂર','મજુર','મજૂરી','મજુરી']},
+ {id:'dava',n:'દવા છંટકાવ',i:'🧪',r:'shared',k:['દવા','છંટકાવ','છાંટ','સ્પ્રે','spray','પંપ','જંતુનાશક']},
+ {id:'khatar',n:'ખાતર',i:'🌱',r:'shared',k:['ખાતર','યુરિયા','યુરીયા','ડીએપી','dap','urea','પોટાશ','છાણિયું']},
+ {id:'biyaran',n:'બિયારણ',i:'🌰',r:'shared',k:['બિયારણ','બીયારણ','બીજ','બિયાં']},
+ {id:'khed',n:'ખેડ / ટ્રેક્ટર',i:'🚜',r:'shared',k:['ખેડ','ટ્રેક્ટર','ટ્રેકટર','ટેક્ટર','ટ્રેક્ટ','રોટાવેટર','કલ્ટીવેટર','વાવણી','ઓરણી','tractor']},
+ {id:'piyat',n:'પિયત / લાઇટ',i:'💧',r:'shared',k:['પિયત','પાણી','લાઇટ','લાઈટ','બિલ','મોટર','બોર','કેનાલ']},
+ {id:'nindaman',n:'નિંદામણ',i:'🌿',r:'shared',k:['નિંદામણ','નીંદામણ','નિંદણ','નિંદવા','કરબડી']},
+ {id:'utaro',n:'ઉતારો / થ્રેશર',i:'⚙️',r:'shared',k:['થ્રેશર','થ્રેસર','ઉતારો','વીણાટ','વીણ','કાપણી','હાર્વેસ્ટર']},
+ {id:'bhadu',n:'ભાડું / હેરફેર',i:'🛻',r:'shared',k:['ભાડું','ભાડુ','ભાડા','હેરફેર','ટેમ્પો','છકડો','ગાડી']},
+ {id:'anya',n:'બીજો ખર્ચ',i:'📝',r:'shared',k:[]}
+];
+const CROPS=[
+ {n:'કપાસ',i:'☁️',k:['કપાસ','cotton']},{n:'મગફળી',i:'🥜',k:['મગફળી','મગફળ','શીંગ','સીંગ']},
+ {n:'ઘઉં',i:'🌾',k:['ઘઉં','ઘઉ']},{n:'જીરું',i:'🌱',k:['જીરું','જીરુ']},
+ {n:'એરંડા',i:'🌰',k:['એરંડા','એરંડો','દિવેલા']},{n:'ચણા',i:'🟡',k:['ચણા']},
+ {n:'બાજરી',i:'🌾',k:['બાજરી','બાજરો']},{n:'ડાંગર',i:'🍚',k:['ડાંગર','ચોખા']},
+ {n:'શાકભાજી',i:'🥬',k:['શાક','શાકભાજી']},{n:'બીજું',i:'📝',k:[]}
+];
+const SALE_WORDS=['વેચાણ','વેચ્યા','વેચ્યો','વેચી','વેચ્યું','વેચ્યુ','વેચાયા','વેચાયો','આવક','વકરો','માર્કેટ'];
+const RULES={shared:'ભાગ પ્રમાણે વહેંચાય',bhagiya:'પૂરો ભાગિયાના ખાતે',khedut:'પૂરો ખેડૂત ભોગવે'};
+
+/* ---------- state ---------- */
+function uid(){return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4)}
+function today(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+function guYear(){const d=new Date();const y=d.getMonth()>=5?d.getFullYear():d.getFullYear()-1;return y+'-'+String(y+1).slice(2)}
+function fresh(){
+  const y={id:uid(),name:guYear()};
+  return {v:1,title:'કિસાન ખેતર ખાતાવહી',owner:'',digits:'gu',theme:'auto',years:[y],yearId:y.id,
+    farms:[{id:'f1',name:'ખેતર ૧'},{id:'f2',name:'ખેતર ૨'}],farmId:'f1',
+    acc:{},rules:Object.fromEntries(CATS.map(c=>[c.id,c.r])),entries:[]};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.years)S=fresh();
+if(S.title==='ખેડૂત ચોપડો')S.title='કિસાન ખેતર ખાતાવહી';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('સાચવવામાં તકલીફ આવી. ફોનમાં જગ્યા તપાસો.')}}
+
+let view='home', form=null, editing=null, installEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='home')render()});
+window.addEventListener('appinstalled',()=>{installEv=null;toast('એપ ફોનમાં ઉમેરાઈ ગઈ ✔');render()});
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toEn=s=>String(s).replace(/[\u0AE6-\u0AEF]/g,d=>d.charCodeAt(0)-0x0AE6).replace(/[\u0966-\u096F]/g,d=>d.charCodeAt(0)-0x0966);
+const dg=s=>S.digits==='gu'?String(s).replace(/\d/g,d=>GD[d]):String(s);
+function num(n){return dg(Math.round(n).toLocaleString('en-IN'))}
+function rs(n){return (n<0?'− ':'')+'₹ '+num(Math.abs(n))}
+function pctTxt(p){return dg(String(+(+p).toFixed(2)))+'%'}
+function dt(iso){if(!iso)return'';const[a,b,c]=iso.split('-');return dg(c+'/'+b+'/'+a)}
+const cat=id=>CATS.find(c=>c.id===id)||CATS[CATS.length-1];
+const crop=n=>CROPS.find(c=>c.n===n)||CROPS[CROPS.length-1];
+const farm=id=>S.farms.find(f=>f.id===id);
+const year=()=>S.years.find(y=>y.id===S.yearId)||S.years[0];
+function acc(fid){const k=S.yearId+'|'+fid;if(!S.acc[k])S.acc[k]={name:'',phone:'',pct:25};return S.acc[k]}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3200)}
+function ask(msg,yes,cb){$('#mMsg').textContent=msg;$('#mYes').textContent=yes||'હા';const m=$('#modal');m.style.display='flex';
+  $('#mYes').onclick=()=>{m.style.display='none';cb()};$('#mNo').onclick=()=>{m.style.display='none'}}
+function applyTheme(){const r=document.documentElement;if(S.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.theme)}
+
+/* ---------- calculation ---------- */
+function calc(fid){
+  const a=acc(fid),p=(+a.pct||0)/100;
+  const es=S.entries.filter(e=>e.y===S.yearId&&e.f===fid);
+  let V=0,Sh=0,B=0,K=0;const byCat={},byCrop={};
+  es.forEach(e=>{
+    if(e.t==='v'){V+=e.a;byCrop[e.crop]=(byCrop[e.crop]||0)+e.a}
+    else{const r=e.r||S.rules[e.c]||'shared';if(r==='shared')Sh+=e.a;else if(r==='bhagiya')B+=e.a;else K+=e.a;
+      byCat[e.c]=byCat[e.c]||{a:0};byCat[e.c].a+=e.a}
+  });
+  const bInc=V*p,bExp=Sh*p,bNet=bInc-bExp-B,kNet=V*(1-p)-Sh*(1-p)-K;
+  return {a,p,es,V,Sh,B,K,bInc,bExp,bNet,kNet,byCat,byCrop,exp:Sh+B+K};
+}
+
+/* ---------- voice: number parsing ---------- */
+const W1=('એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ દસ અગિયાર બાર તેર ચૌદ પંદર સોળ સત્તર અઢાર ઓગણીસ વીસ '+
+'એકવીસ બાવીસ ત્રેવીસ ચોવીસ પચ્ચીસ છવ્વીસ સત્તાવીસ અઠ્ઠાવીસ ઓગણત્રીસ ત્રીસ એકત્રીસ બત્રીસ તેત્રીસ ચોત્રીસ પાંત્રીસ છત્રીસ સાડત્રીસ આડત્રીસ ઓગણચાલીસ ચાલીસ '+
+'એકતાલીસ બેતાલીસ તેતાલીસ ચુંમાલીસ પિસ્તાલીસ છેતાલીસ સુડતાલીસ અડતાલીસ ઓગણપચાસ પચાસ એકાવન બાવન ત્રેપન ચોપન પંચાવન છપ્પન સત્તાવન અઠ્ઠાવન ઓગણસાઠ સાઠ '+
+'એકસઠ બાસઠ ત્રેસઠ ચોસઠ પાંસઠ છાસઠ સડસઠ અડસઠ ઓગણસિત્તેર સિત્તેર એકોતેર બોતેર તોતેર ચુમોતેર પંચોતેર છોતેર સિત્યોતેર ઇઠ્યોતેર ઓગણાએંસી એંસી '+
+'એક્યાસી બ્યાસી ત્યાસી ચોર્યાસી પંચાસી છ્યાસી સિત્યાસી ઇઠ્યાસી નેવ્યાસી નેવું એકાણું બાણું ત્રાણું ચોરાણું પંચાણું છન્નું સત્તાણું અઠ્ઠાણું નવ્વાણું').split(' ');
+const WORDS={};W1.forEach((w,i)=>WORDS[w]=i+1);
+Object.assign(WORDS,{'દશ':10,'પચીસ':25,'છ્':6,'ત્રણસો':300,'એકસો':100,'શૂન્ય':0,'સત્તર':17,'ચૌદ':14,'અગ્યાર':11,'નેવુ':90,'એંશી':80});
+const MULT={'સો':100,'હજાર':1000,'હજારો':1000,'લાખ':100000,'કરોડ':10000000,'thousand':1000,'lakh':100000,'hundred':100};
+function parseAmount(text){
+  let t=toEn(text).replace(/,/g,'').replace(/₹/g,' ').replace(/રૂપિયા|રૂપિયો|રૂ\./g,' ');
+  const toks=t.split(/\s+/).filter(Boolean);
+  const groups=[];let total=0,cur=0,frac=0,active=false;
+  const close=()=>{if(active){if(frac&&cur){cur+=frac}groups.push(total+cur)}total=0;cur=0;frac=0;active=false};
+  for(let w of toks){
+    w=w.replace(/[^\u0A80-\u0AFF0-9.a-zA-Z]/g,'');if(!w)continue;
+    const m=w.match(/^(\d+(?:\.\d+)?)(.*)$/);
+    if(m){cur+=parseFloat(m[1]);active=true;w=m[2];if(!w)continue}
+    if(w==='સાડા'||w==='સાડાં'){frac=.5;active=true;continue}
+    if(w==='સવા'){frac=.25;active=true;continue}
+    if(w==='પોણા'){frac=-.25;active=true;continue}
+    if(w==='દોઢ'){cur+=1.5;active=true;continue}
+    if(w==='અઢી'){cur+=2.5;active=true;continue}
+    const mu=MULT[w.toLowerCase()];
+    if(mu){if(cur===0)cur=1;cur+=frac;frac=0;if(mu===100)cur*=100;else{total+=cur*mu;cur=0}active=true;continue}
+    if(WORDS[w]!=null){cur+=WORDS[w];active=true;continue}
+    if(w.length>2&&w.endsWith('સો')&&WORDS[w.slice(0,-2)]!=null){cur+=WORDS[w.slice(0,-2)]*100;active=true;continue}
+    if(w.endsWith('હજાર')&&WORDS[w.slice(0,-4)]!=null){total+=WORDS[w.slice(0,-4)]*1000;active=true;continue}
+    close();
+  }
+  close();
+  const best=groups.length?Math.max(...groups):0;
+  return best>0?Math.round(best):null;
+}
+function hasKw(text,toks,k){return k.includes(' ')?text.includes(k):toks.some(t=>t.startsWith(k.toLowerCase()))}
+function understand(text){
+  const low=toEn(text).toLowerCase();const toks=low.split(/\s+/);
+  const r={amount:parseAmount(text),type:null,cat:null,crop:null,score:0};
+  const cr=CROPS.find(c=>c.k.some(k=>hasKw(low,toks,k)));
+  const sale=SALE_WORDS.some(k=>hasKw(low,toks,k));
+  const ct=CATS.find(c=>c.k.some(k=>hasKw(low,toks,k)));
+  if(sale||(cr&&!ct)){r.type='v';r.crop=cr?cr.n:null}
+  else if(ct){r.type='k';r.cat=ct.id}
+  r.score=(r.amount?2:0)+(r.type?1:0)+(r.cat||r.crop?1:0);
+  return r;
+}
+
+/* ---------- voice: recognition ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function listen(){
+  if(!SR){toast('આ ફોન/બ્રાઉઝરમાં બોલીને લખવાની સુવિધા નથી. Chrome વાપરો અથવા ટાઇપ કરો.');return}
+  if(rec){rec.stop();return}
+  if(view!=='add'){startForm();go('add')}
+  rec=new SR();rec.lang='gu-IN';rec.interimResults=true;rec.maxAlternatives=4;rec.continuous=false;
+  const mb=$('#micBtn'),hd=$('#heard');
+  if(mb)mb.classList.add('on');if(hd)hd.innerHTML='સાંભળું છું… હવે બોલો';
+  let finals=[];
+  rec.onresult=ev=>{
+    let interim='';
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const res=ev.results[i];
+      if(res.isFinal){finals=Array.from(res).map(x=>x.transcript)}else interim+=res[0].transcript;
+    }
+    if(hd&&interim)hd.innerHTML='સાંભળું છું: <b>'+esc(interim)+'</b>';
+  };
+  rec.onerror=ev=>{
+    const m={'not-allowed':'માઇકની પરમિશન આપો (સેટિંગમાં જઈને Allow કરો).','service-not-allowed':'માઇકની પરમિશન આપો.','no-speech':'અવાજ ન સંભળાયો. ફરી બોલો.','network':'બોલીને લખવા માટે ઇન્ટરનેટ ચાલુ કરો.','audio-capture':'માઇક મળ્યું નહીં.'}[ev.error];
+    toast(m||'ફરી પ્રયત્ન કરો.');
+  };
+  rec.onend=()=>{
+    rec=null;const b=$('#micBtn');if(b)b.classList.remove('on');
+    if(!finals.length){const h=$('#heard');if(h)h.textContent='ઉદાહરણ: “દવા છંટકાવ પાંચ હજાર” અથવા “કપાસ વેચ્યો દોઢ લાખ”';return}
+    let best=null,bestTxt=finals[0];
+    finals.forEach(t=>{const u=understand(t);if(!best||u.score>best.score){best=u;bestTxt=t}});
+    if(best.type)form.t=best.type;
+    if(best.cat){form.c=best.cat;form.r=S.rules[best.cat]}
+    if(best.crop)form.crop=best.crop;
+    if(best.amount)form.a=best.amount;
+    form.note=bestTxt;
+    render();
+    const h=$('#heard');if(h)h.innerHTML='તમે બોલ્યા: <b>'+esc(bestTxt)+'</b><br>બરાબર હોય તો નીચે “સાચવો” દબાવો.';
+    if(!best.amount)toast('રકમ સમજાઈ નહીં. રકમ હાથથી લખો.');
+  };
+  try{rec.start()}catch(e){rec=null;toast('ફરી પ્રયત્ન કરો.')}
+}
+
+/* ---------- speech out ---------- */
+function speak(text){
+  if(!('speechSynthesis' in window)){toast('આ ફોનમાં વાંચી સંભળાવવાની સુવિધા નથી.');return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='gu-IN';u.rate=.9;
+  const v=speechSynthesis.getVoices().find(v=>/gu/i.test(v.lang));if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- views ---------- */
+function farmTabs(){
+  return '<div class="farms" role="group" aria-label="ખેતર પસંદ કરો">'+S.farms.map(f=>
+    '<button data-farm="'+f.id+'" aria-pressed="'+(S.farmId===f.id)+'">'+esc(f.name)+'</button>').join('')+'</div>';
+}
+function entryRow(e){
+  const isV=e.t==='v',c=isV?crop(e.crop):cat(e.c);
+  const r=isV?'':(e.r||S.rules[e.c]);
+  const tag=isV?'':(r==='bhagiya'?'<span class="tag">ભાગિયા ખાતે</span>':r==='khedut'?'<span class="tag">ખેડૂત</span>':'');
+  return '<li><button data-edit="'+e.id+'"><span class="eic">'+c.i+'</span><span class="emid"><b>'+esc(isV?(e.crop+' વેચાણ'):c.n)+tag+'</b><small>'+dt(e.d)+(e.note?' • '+esc(e.note):'')+'</small></span>'+
+    '<span class="eamt '+(isV?'pos':'neg')+'">'+(isV?'+ ':'− ')+'₹'+num(e.a)+'</span></button></li>';
+}
+function vHome(){
+  const c=calc(S.farmId),a=c.a;
+  let h=farmTabs();
+  h+='<section class="ledger"><h2>'+esc(farm(S.farmId).name)+' • '+dg(year().name)+'</h2>';
+  if(!a.name){h+='<div class="row"><span class="l">ભાગિયાનું નામ હજુ નાખ્યું નથી</span></div><button class="btn" data-go="settings">👤 ભાગિયાનું નામ અને ભાગ નાખો</button>'}
+  else h+='<div class="row"><span class="who">👤 '+esc(a.name)+'<span class="pct">'+pctTxt(a.pct)+' ભાગ</span></span></div>';
+  h+='<div class="row"><span class="l">કુલ વેચાણ</span><span class="v pos">'+rs(c.V)+'</span></div>'+
+     '<div class="row"><span class="l">કુલ ખર્ચ / ઉપાડ</span><span class="v neg">'+rs(c.exp)+'</span></div>'+
+     '<div class="row big total"><span class="l">'+(c.bNet>=0?'ભાગિયાને આપવાના':'ભાગિયા પાસે લેવાના')+'</span><span class="v '+(c.bNet>=0?'pos':'neg')+'">'+rs(Math.abs(c.bNet))+'</span></div></section>';
+  h+='<div class="bigbtns"><button class="bb add" data-new="1"><span class="ic">✍️</span>નવી નોંધ</button><button class="bb mic" data-mic="1"><span class="ic">🎤</span>બોલીને નોંધ</button></div>';
+  if(installEv)h+='<button class="btn primary" data-install="1" style="background:var(--red);border-color:var(--red)">📲 આ એપ ફોનમાં ઉમેરો</button>';
+  h+='<h2 class="sec">આ વર્ષની નોંધો</h2>';
+  const es=c.es.slice().sort((x,y)=>(y.d||'').localeCompare(x.d||'')||y.ts-x.ts);
+  h+=es.length?'<ul class="list">'+es.map(entryRow).join('')+'</ul>':'<div class="empty">હજુ કોઈ નોંધ નથી.<br>“નવી નોંધ” દબાવીને પહેલો ખર્ચ લખો.</div>';
+  h+='<div class="btnrow"><button class="btn ghost" data-go="help">❓ એપ કેવી રીતે વાપરવી</button></div>';
+  return h;
+}
+function startForm(e){
+  editing=e?e.id:null;
+  form=e?Object.assign({},e):{t:'k',c:'kharchi',r:S.rules.kharchi,crop:'કપાસ',a:'',d:today(),note:'',q:'',rate:''};
+}
+function vAdd(){
+  if(!form)startForm();
+  const f=form;
+  let h=farmTabs();
+  h+='<div class="micbar"><button class="micbtn" id="micBtn" data-mic="1" aria-label="બોલીને લખો">🎤</button><div class="heard" id="heard">માઇક દબાવીને બોલો. ઉદાહરણ: “દવા છંટકાવ પાંચ હજાર” અથવા “કપાસ વેચ્યો દોઢ લાખ”</div></div>';
+  h+='<div class="seg" role="group"><button data-t="k" aria-pressed="'+(f.t==='k')+'">💸 ખર્ચ / ઉપાડ</button><button data-t="v" aria-pressed="'+(f.t==='v')+'">💰 વેચાણ / આવક</button></div>';
+  if(f.t==='k'){
+    h+='<div class="grid">'+CATS.map(c=>'<button class="tile" data-cat="'+c.id+'" aria-pressed="'+(f.c===c.id)+'"><span class="ic">'+c.i+'</span>'+c.n+'</button>').join('')+'</div>';
+    h+='<div class="rulebox">આ ખર્ચ: <select id="fRule" class="inp" style="font-size:16px;padding:8px;margin-top:4px">'+
+      Object.entries(RULES).map(([k,v])=>'<option value="'+k+'"'+((f.r||S.rules[f.c])===k?' selected':'')+'>'+v+'</option>').join('')+'</select></div>';
+  }else{
+    h+='<div class="grid">'+CROPS.map(c=>'<button class="tile" data-crop="'+c.n+'" aria-pressed="'+(f.crop===c.n)+'"><span class="ic">'+c.i+'</span>'+c.n+'</button>').join('')+'</div>';
+    h+='<div class="two"><div><label class="f" for="fQ">વજન (મણ)</label><input class="inp" id="fQ" inputmode="decimal" value="'+esc(f.q||'')+'" placeholder="જરૂરી નથી"></div>'+
+       '<div><label class="f" for="fRate">ભાવ (₹ / મણ)</label><input class="inp" id="fRate" inputmode="decimal" value="'+esc(f.rate||'')+'" placeholder="જરૂરી નથી"></div></div>'+
+       '<p class="hint">વજન અને ભાવ નાખશો તો રકમ જાતે ગણાઈ જશે.</p>';
+  }
+  h+='<label class="f" for="fA">રકમ (₹)</label><input class="inp amt" id="fA" inputmode="numeric" value="'+esc(f.a)+'" placeholder="૦">';
+  h+='<div class="two"><div><label class="f" for="fD">તારીખ</label><input class="inp" type="date" id="fD" value="'+esc(f.d)+'"></div>'+
+     '<div><label class="f" for="fN">નોંધ</label><input class="inp" id="fN" value="'+esc(f.note)+'" placeholder="જેમ કે: ૫ દાડિયા"></div></div>';
+  h+='<div style="margin-top:16px"><button class="btn primary" data-save="1">✔ સાચવો</button></div>';
+  h+='<div class="btnrow">'+(editing?'<button class="btn red" data-del="1">🗑 આ નોંધ કાઢો</button>':'')+'<button class="btn ghost" data-go="home">રદ કરો</button></div>';
+  return h;
+}
+function hisabText(fid){
+  const c=calc(fid),a=c.a;
+  let t='*'+S.title+'* – '+farm(fid).name+' ('+year().name+')\n';
+  if(S.owner)t+='ખેડૂત: '+S.owner+'\n';
+  t+='ભાગિયા: '+(a.name||'-')+' ('+(+a.pct)+'% ભાગ)\n\n';
+  t+='કુલ વેચાણ: ₹'+Math.round(c.V).toLocaleString('en-IN')+'\n';
+  t+='ભાગિયાનો ભાગ ('+(+a.pct)+'%): ₹'+Math.round(c.bInc).toLocaleString('en-IN')+'\n';
+  t+='ભાગ પ્રમાણેનો ખર્ચ ₹'+Math.round(c.Sh).toLocaleString('en-IN')+' માંથી ભાગિયાના ભાગે: −₹'+Math.round(c.bExp).toLocaleString('en-IN')+'\n';
+  t+='ભાગિયાની ખર્ચી/ઉપાડ: −₹'+Math.round(c.B).toLocaleString('en-IN')+'\n';
+  t+='-----------------\n'+(c.bNet>=0?'ભાગિયાને આપવાના: ₹':'ભાગિયા પાસે લેવાના: ₹')+Math.round(Math.abs(c.bNet)).toLocaleString('en-IN');
+  return t;
+}
+function vHisab(){
+  const c=calc(S.farmId),a=c.a;
+  let h=farmTabs();
+  h+='<section class="ledger"><h2>ભાગિયાનો હિસાબ</h2>';
+  h+='<div class="row"><span class="who">👤 '+esc(a.name||'ભાગિયા')+'<span class="pct">'+pctTxt(a.pct)+'</span></span></div>';
+  h+='<div class="row"><span class="l">કુલ વેચાણ (આવક)</span><span class="v">'+rs(c.V)+'</span></div>';
+  h+='<div class="row"><span class="l">ભાગિયાનો ભાગ '+pctTxt(a.pct)+'</span><span class="v pos">+ '+rs(c.bInc)+'</span></div>';
+  h+='<div class="row"><span class="l">ભાગ પ્રમાણેનો ખર્ચ '+rs(c.Sh)+' માંથી ભાગિયાના ભાગે</span><span class="v neg">− '+rs(c.bExp)+'</span></div>';
+  h+='<div class="row"><span class="l">ભાગિયાની ખર્ચી / ઉપાડ</span><span class="v neg">− '+rs(c.B)+'</span></div>';
+  h+='<div class="row big total"><span class="l">'+(c.bNet>=0?'ભાગિયાને આપવાના':'ભાગિયા પાસે લેવાના')+'</span><span class="v '+(c.bNet>=0?'pos':'neg')+'">'+rs(Math.abs(c.bNet))+'</span></div></section>';
+  h+='<div class="btnrow"><button class="btn" data-speak="1">🔊 હિસાબ સાંભળો</button><button class="btn" data-share="1">📤 WhatsApp પર મોકલો</button></div>';
+  h+='<section class="ledger"><h2>ખેડૂતનો હિસાબ</h2>'+
+    '<div class="row"><span class="l">ખેડૂતનો ભાગ ('+pctTxt(100-(+a.pct||0))+')</span><span class="v">'+rs(c.V-c.bInc)+'</span></div>'+
+    '<div class="row"><span class="l">ભાગ પ્રમાણેના ખર્ચમાં ખેડૂતના ભાગે</span><span class="v neg">− '+rs(c.Sh-c.bExp)+'</span></div>'+
+    '<div class="row"><span class="l">ફક્ત ખેડૂતનો ખર્ચ</span><span class="v neg">− '+rs(c.K)+'</span></div>'+
+    '<div class="row big total"><span class="l">ખેડૂતનો ચોખ્ખો નફો</span><span class="v '+(c.kNet>=0?'pos':'neg')+'">'+rs(c.kNet)+'</span></div></section>';
+  const cats=Object.entries(c.byCat);
+  h+='<div class="card"><h3>ખર્ચ – પ્રકાર પ્રમાણે</h3>'+(cats.length?'<table class="cat">'+cats.sort((x,y)=>y[1].a-x[1].a).map(([k,v])=>'<tr><td>'+cat(k).i+' '+cat(k).n+'</td><td>'+rs(v.a)+'</td></tr>').join('')+'</table>':'<p class="hint">હજુ ખર્ચ નથી.</p>')+'</div>';
+  const crs=Object.entries(c.byCrop);
+  h+='<div class="card"><h3>વેચાણ – પાક પ્રમાણે</h3>'+(crs.length?'<table class="cat">'+crs.map(([k,v])=>'<tr><td>'+crop(k).i+' '+esc(k)+'</td><td>'+rs(v)+'</td></tr>').join('')+'</table>':'<p class="hint">હજુ વેચાણ નથી.</p>')+'</div>';
+  h+='<p class="hint">💡 વર્ષના અંતે ભાગિયાને જે રકમ ચૂકવો તે “ખર્ચી / ઉપાડ”માં નોંધી દો, એટલે બાકી શૂન્ય થઈ જશે.</p>';
+  return h;
+}
+function vSettings(){
+  let h='<div class="card"><h3>👨‍🌾 ખેડૂતની વિગત</h3><label class="f" for="sOwner">ખેડૂતનું નામ</label><input class="inp" id="sOwner" value="'+esc(S.owner)+'" placeholder="જેમ કે: રમેશભાઈ પટેલ">'+
+    '<label class="f" for="sTitle">એપ ઉપર દેખાતું નામ</label><input class="inp" id="sTitle" value="'+esc(S.title)+'"></div>';
+  h+='<div class="card"><h3>📅 વર્ષ</h3><select class="inp" id="sYear">'+S.years.map(y=>'<option value="'+y.id+'"'+(y.id===S.yearId?' selected':'')+'>'+dg(y.name)+'</option>').join('')+'</select>'+
+     '<div class="btnrow"><button class="btn" data-newyear="1">➕ નવું વર્ષ શરૂ કરો</button></div><p class="hint">નવું વર્ષ શરૂ કરશો ત્યારે પૂછશે કે ગયા વર્ષના ભાગિયા ચાલુ રાખવા છે કે બદલવા.</p></div>';
+  S.farms.forEach(f=>{
+    const a=acc(f.id);
+    h+='<div class="card"><h3>🌾 '+esc(f.name)+' – '+dg(year().name)+'</h3>'+
+      '<label class="f">ખેતરનું નામ</label><input class="inp" data-fname="'+f.id+'" value="'+esc(f.name)+'">'+
+      '<label class="f">ભાગિયા / મજૂરનું નામ</label><input class="inp" data-aname="'+f.id+'" value="'+esc(a.name)+'" placeholder="જેમ કે: ભીખાભાઈ">'+
+      '<label class="f">મોબાઇલ નંબર</label><input class="inp" data-aphone="'+f.id+'" inputmode="tel" value="'+esc(a.phone)+'" placeholder="જરૂરી નથી">'+
+      '<label class="f">ભાગિયાનો ભાગ (%)</label><input class="inp" data-apct="'+f.id+'" inputmode="decimal" value="'+esc(a.pct)+'">'+
+      '<div class="chips">'+[['25','ચોથો ભાગ 25%'],['33.33','ત્રીજો ભાગ 33.33%'],['50','અડધો ભાગ 50%']].map(([v,l])=>'<button data-chip="'+f.id+'" data-val="'+v+'" aria-pressed="'+(String(+a.pct)===String(+v))+'">'+dg(l)+'</button>').join('')+'</div></div>';
+  });
+  h+='<div class="btnrow"><button class="btn" data-addfarm="1">➕ બીજું ખેતર ઉમેરો</button></div>';
+  h+='<div class="card"><h3>⚖️ કયો ખર્ચ કોના ભાગે?</h3><p class="hint">નવી નોંધ વખતે આ જ પસંદ થઈને આવશે. જૂની નોંધ બદલવી હોય તો નોંધ ખોલીને બદલો.</p>'+
+    CATS.map(c=>'<div class="catrule"><span>'+c.i+' '+c.n+'</span><select data-rule="'+c.id+'">'+Object.entries(RULES).map(([k,v])=>'<option value="'+k+'"'+(S.rules[c.id]===k?' selected':'')+'>'+v+'</option>').join('')+'</select></div>').join('')+'</div>';
+  h+='<div class="card"><h3>🔢 દેખાવ</h3><label class="f">આંકડા</label><div class="chips">'+
+    '<button data-digits="gu" aria-pressed="'+(S.digits==='gu')+'">ગુજરાતી ૧૨૩</button><button data-digits="en" aria-pressed="'+(S.digits==='en')+'">અંગ્રેજી 123</button></div>'+
+    '<label class="f">રંગ</label><div class="chips"><button data-theme="auto" aria-pressed="'+(S.theme==='auto')+'">ફોન પ્રમાણે</button><button data-theme="light" aria-pressed="'+(S.theme==='light')+'">દિવસ</button><button data-theme="dark" aria-pressed="'+(S.theme==='dark')+'">રાત</button></div></div>';
+  h+='<div class="card"><h3>💾 બેકઅપ (ફોન બદલો ત્યારે જરૂરી)</h3><p class="hint">બધો હિસાબ ફક્ત આ ફોનમાં સચવાય છે. મહિને એક વાર બેકઅપ પોતાના WhatsApp પર મોકલી રાખો.</p>'+
+    '<div class="btnrow"><button class="btn" data-backup="1">📤 બેકઅપ મોકલો</button><button class="btn" data-backupfile="1">📁 ફાઇલમાં સાચવો</button></div>'+
+    '<label class="f" for="sRestore">બેકઅપ પાછો લાવવો હોય તો અહીં પેસ્ટ કરો</label><textarea class="inp" id="sRestore" placeholder="KHEDUT-CHOPDO:..."></textarea>'+
+    '<div class="btnrow"><button class="btn" data-restore="1">📥 બેકઅપ પાછો લાવો</button></div></div>';
+  h+='<div class="btnrow"><button class="btn ghost" data-go="help">❓ મદદ</button><button class="btn red" data-reset="1">બધું ભૂંસી નાખો</button></div>';
+  return h;
+}
+function vHelp(){
+  return '<h2 class="sec">એપ કેવી રીતે વાપરવી</h2><ol class="steps">'+
+  '<li><div><b>સેટિંગમાં ભાગિયાનું નામ અને ભાગ નાખો.</b><br>દરેક ખેતરનો ભાગિયો અને તેનો ભાગ (જેમ કે ચોથો ભાગ 25%) અલગ નાખો.</div></li>'+
+  '<li><div><b>ઉપર ખેતર પસંદ કરો.</b><br>જે ખેતરની નોંધ કરવી હોય તે ખેતરનું બટન દબાવો.</div></li>'+
+  '<li><div><b>“નવી નોંધ” દબાવો.</b><br>ખર્ચનું ચિત્ર દબાવો (💵 ખર્ચી, 🧪 દવા, 🚜 ખેડ…), રકમ લખો અને “સાચવો” દબાવો.</div></li>'+
+  '<li><div><b>લખતાં ન આવડે તો 🎤 દબાવીને બોલો.</b><br>જેમ કે: “દવા છંટકાવ પાંચ હજાર”, “ભીખાભાઈને ખર્ચી બે હજાર આપી”, “કપાસ વેચ્યો દોઢ લાખ”. એપ જાતે ભરી દેશે, તમે તપાસીને સાચવો.</div></li>'+
+  '<li><div><b>પાક વેચો ત્યારે “વેચાણ / આવક” પસંદ કરીને રકમ નાખો.</b></div></li>'+
+  '<li><div><b>“હિસાબ” બટનમાં ભાગિયાને કેટલા આપવાના તે તૈયાર દેખાશે.</b><br>🔊 દબાવીને સાંભળી શકો અને WhatsApp પર મોકલી શકો.</div></li>'+
+  '<li><div><b>નવું વર્ષ આવે ત્યારે સેટિંગમાં “નવું વર્ષ શરૂ કરો”.</b><br>જૂનો હિસાબ સચવાયેલો રહેશે.</div></li></ol>'+
+  '<div class="card"><h3>હિસાબ કેવી રીતે ગણાય છે?</h3><p class="hint">ભાગિયાને મળે = કુલ વેચાણ × ભાગ% − (ભાગ પ્રમાણેનો ખર્ચ × ભાગ%) − ભાગિયાની ખર્ચી/ઉપાડ</p>'+
+  '<p class="hint">ઉદાહરણ: વેચાણ ₹૩,૦૦,૦૦૦, ભાગ ૨૫%, દવા-ખાતર-ખેડ ₹૬૦,૦૦૦, ખર્ચી ₹૨૦,૦૦૦ →<br>૭૫,૦૦૦ − ૧૫,૦૦૦ − ૨૦,૦૦૦ = <b>₹૪૦,૦૦૦ ભાગિયાને આપવાના</b></p></div>'+
+  '<div class="btnrow"><button class="btn" data-go="home">🏠 ઘર પર જાઓ</button></div>';
+}
+
+function render(){
+  applyTheme();
+  $('#appTitle').textContent=S.title||'કિસાન ખેતર ખાતાવહી';
+  $('#ownerLine').textContent=S.owner?('ખેડૂત: '+S.owner):'ખેતર અને ભાગિયાનો આખા વર્ષનો હિસાબ';
+  $('#yearChip').textContent='📅 '+dg(year().name);
+  const m=$('#main');
+  m.innerHTML=view==='add'?vAdd():view==='hisab'?vHisab():view==='settings'?vSettings():view==='help'?vHelp():vHome();
+  document.querySelectorAll('nav.bot button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view||(view==='help'&&b.dataset.v==='settings')?'page':'false'));
+}
+function go(v){if(v==='add'&&!form)startForm();if(v!=='add'){form=null;editing=null}view=v;render();window.scrollTo(0,0)}
+
+/* ---------- form read ---------- */
+function readForm(){
+  if(!form)return;
+  const g=id=>{const e=document.getElementById(id);return e?e.value:null};
+  if(g('fA')!=null)form.a=g('fA');
+  if(g('fD')!=null)form.d=g('fD');
+  if(g('fN')!=null)form.note=g('fN');
+  if(g('fRule')!=null)form.r=g('fRule');
+  if(g('fQ')!=null)form.q=g('fQ');
+  if(g('fRate')!=null)form.rate=g('fRate');
+}
+function saveForm(){
+  readForm();
+  const a=parseFloat(toEn(form.a).replace(/[^\d.]/g,''));
+  if(!a||a<=0){toast('રકમ લખો.');$('#fA').focus();return}
+  const e={id:editing||uid(),y:S.yearId,f:S.farmId,t:form.t,a:Math.round(a),d:form.d||today(),note:(form.note||'').trim(),ts:Date.now()};
+  if(form.t==='k'){e.c=form.c;e.r=form.r||S.rules[form.c]}else{e.crop=form.crop;e.q=form.q;e.rate=form.rate}
+  if(editing){const i=S.entries.findIndex(x=>x.id===editing);if(i>-1){e.y=S.entries[i].y;e.ts=S.entries[i].ts;S.entries[i]=e}}
+  else S.entries.push(e);
+  save();toast(editing?'નોંધ બદલાઈ ગઈ ✔':'નોંધ સચવાઈ ગઈ ✔');go('home');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.v){if(d.v==='add')startForm();go(d.v);return}
+  if(d.go){go(d.go);return}
+  if(d.farm){readForm();S.farmId=d.farm;save();render();return}
+  if(d.new){startForm();go('add');return}
+  if(d.mic){readForm();listen();return}
+  if(d.edit){const e=S.entries.find(x=>x.id===d.edit);if(e){startForm(e);view='add';render();window.scrollTo(0,0)}return}
+  if(d.t){readForm();form.t=d.t;render();return}
+  if(d.cat){readForm();form.c=d.cat;form.r=S.rules[d.cat];render();return}
+  if(d.crop){readForm();form.crop=d.crop;render();return}
+  if(d.save){saveForm();return}
+  if(d.install){if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;render()})}return}
+  if(d.del){ask('આ નોંધ કાયમ માટે કાઢી નાખવી છે?','હા, કાઢો',()=>{S.entries=S.entries.filter(x=>x.id!==editing);save();toast('નોંધ કાઢી નાખી');go('home')});return}
+  if(d.speak){const c=calc(S.farmId);speak(farm(S.farmId).name+'. કુલ વેચાણ '+Math.round(c.V)+' રૂપિયા. '+(c.a.name||'ભાગિયા')+'નો ભાગ '+Math.round(c.bInc)+' રૂપિયા. ખર્ચમાં ભાગિયાના ભાગે '+Math.round(c.bExp)+' રૂપિયા. ખર્ચી ઉપાડ '+Math.round(c.B)+' રૂપિયા. '+(c.bNet>=0?'ભાગિયાને આપવાના ':'ભાગિયા પાસે લેવાના ')+Math.round(Math.abs(c.bNet))+' રૂપિયા.');return}
+  if(d.share){const t=hisabText(S.farmId);if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}return}
+  if(d.chip){S.acc[S.yearId+'|'+d.chip].pct=+d.val;save();render();return}
+  if(d.digits){S.digits=d.digits;save();render();return}
+  if(d.theme){S.theme=d.theme;save();render();return}
+  if(d.addfarm){S.farms.push({id:'f'+uid(),name:'ખેતર '+dg(S.farms.length+1)});save();render();return}
+  if(d.newyear){
+    const last=S.years[S.years.length-1].name;const y0=parseInt(last)||new Date().getFullYear();
+    const ny={id:uid(),name:(y0+1)+'-'+String(y0+2).slice(2)};
+    const old=S.yearId;
+    const finish=keep=>{S.years.push(ny);if(keep)S.farms.forEach(f=>{const a=S.acc[old+'|'+f.id];if(a)S.acc[ny.id+'|'+f.id]=Object.assign({},a)});S.yearId=ny.id;save();toast('નવું વર્ષ '+dg(ny.name)+' શરૂ થયું');render()};
+    $('#mMsg').textContent='નવું વર્ષ '+dg(ny.name)+' શરૂ કરવું છે. ગયા વર્ષના ભાગિયા જ ચાલુ રાખવા છે?';
+    $('#mYes').textContent='હા, એ જ ભાગિયા';$('#mNo').textContent='ના, નવા નાખીશ';
+    const m=$('#modal');m.style.display='flex';
+    $('#mYes').onclick=()=>{m.style.display='none';$('#mNo').textContent='ના';finish(true)};
+    $('#mNo').onclick=()=>{m.style.display='none';$('#mNo').textContent='ના';finish(false)};
+    return;
+  }
+  if(d.backup){const t='KHEDUT-CHOPDO:'+JSON.stringify(S);
+    if(navigator.share){navigator.share({title:'કિસાન ખેતર ખાતાવહી બેકઅપ '+today(),text:t}).catch(()=>{})}
+    else if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>toast('બેકઅપ કૉપી થયો. WhatsApp માં પેસ્ટ કરીને પોતાને મોકલો.'),()=>toast('કૉપી ન થયું.'))}
+    return}
+  if(d.backupfile){try{const bl=new Blob(['KHEDUT-CHOPDO:'+JSON.stringify(S)],{type:'text/plain'});const u=URL.createObjectURL(bl);const a=document.createElement('a');a.href=u;a.download='khedut-chopdo-'+today()+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('ફાઇલ Download ફોલ્ડરમાં સચવાઈ.')}catch(e){toast('ફાઇલ ન બની. “બેકઅપ મોકલો” વાપરો.')}return}
+  if(d.restore){const v=($('#sRestore').value||'').trim().replace(/^KHEDUT-CHOPDO:/,'');
+    try{const o=JSON.parse(v);if(!o.years||!o.entries)throw 0;ask('હાલનો હિસાબ બદલાઈને બેકઅપ વાળો આવી જશે. આગળ વધવું છે?','હા',()=>{S=o;save();toast('બેકઅપ પાછો આવી ગયો ✔');go('home')})}
+    catch(e){toast('આ બેકઅપ સાચો નથી. આખો મેસેજ કૉપી કરીને પેસ્ટ કરો.')}return}
+  if(d.reset){ask('બધો હિસાબ કાયમ માટે ભૂંસાઈ જશે. પહેલાં બેકઅપ લીધો છે?','હા, ભૂંસી નાખો',()=>{S=fresh();save();go('home')});return}
+});
+$('#yearChip').addEventListener('click',()=>go('settings'));
+document.addEventListener('input',ev=>{
+  const t=ev.target,d=t.dataset;
+  if(t.id==='sOwner'){S.owner=t.value;save();$('#ownerLine').textContent=S.owner?('ખેડૂત: '+S.owner):'ખેતર અને ભાગિયાનો આખા વર્ષનો હિસાબ';return}
+  if(t.id==='sTitle'){S.title=t.value||'કિસાન ખેતર ખાતાવહી';save();$('#appTitle').textContent=S.title;return}
+  if(d.fname){farm(d.fname).name=t.value;save();return}
+  if(d.aname){acc(d.aname).name=t.value;save();return}
+  if(d.aphone){acc(d.aphone).phone=t.value;save();return}
+  if(d.apct){acc(d.apct).pct=parseFloat(toEn(t.value))||0;save();return}
+  if((t.id==='fQ'||t.id==='fRate')&&form){
+    const q=parseFloat(toEn($('#fQ').value)),r=parseFloat(toEn($('#fRate').value));
+    if(q>0&&r>0){$('#fA').value=Math.round(q*r);form.a=$('#fA').value}
+  }
+});
+document.addEventListener('change',ev=>{
+  const t=ev.target;
+  if(t.id==='sYear'){S.yearId=t.value;save();render();return}
+  if(t.dataset.rule){S.rules[t.dataset.rule]=t.value;save();return}
+  if(t.id==='fRule'&&form){form.r=t.value}
+});
+
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+})();
+</script>
+</body>
+</html>
