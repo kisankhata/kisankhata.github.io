@@ -49,6 +49,10 @@ button{cursor:pointer}
 .top{background:var(--red);color:var(--onred);margin:0 -14px;padding:12px 18px 0;position:relative}
 .top h1{font-family:var(--disp);font-weight:800;font-size:30px;margin:0;line-height:1.1}
 .top .sub{opacity:.9;font-size:15px;margin:2px 0 8px}
+.sync{position:absolute;right:14px;top:48px;background:none;border:none;color:var(--onred);font-size:13px;padding:2px 0;opacity:.95}
+.cloud{background:var(--card);border:2px solid var(--haldi);border-radius:16px;padding:14px;margin:12px 0}
+.cloud b{font-family:var(--disp);font-size:20px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:10px;padding:14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#2B1D12;font-weight:700;font-size:19px}
 .yearchip{position:absolute;right:14px;top:14px;background:rgba(255,244,218,.16);border:1px solid rgba(255,244,218,.5);color:var(--onred);border-radius:999px;padding:4px 12px;font-size:15px}
 .scene{display:block;width:calc(100% + 28px);margin:0 -14px;height:86px}
 
@@ -156,6 +160,7 @@ table.cat td:last-child{text-align:right;font-weight:700;white-space:nowrap}
     <h1 id="appTitle">કિસાન ખેતર ખાતાવહી</h1>
     <div class="sub" id="ownerLine">ખેતર અને ભાગિયાનો આખા વર્ષનો હિસાબ</div>
     <button class="yearchip" id="yearChip" type="button" aria-label="વર્ષ બદલો"></button>
+    <button class="sync" id="syncChip" type="button"></button>
   </header>
   <svg class="scene" viewBox="0 0 400 86" preserveAspectRatio="none" aria-hidden="true">
     <rect width="400" height="86" fill="var(--sky)"/>
@@ -222,7 +227,8 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.years)S=fresh();
 if(S.title==='ખેડૂત ચોપડો')S.title='કિસાન ખેતર ખાતાવહી';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('સાચવવામાં તકલીફ આવી. ફોનમાં જગ્યા તપાસો.')}}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('સાચવવામાં તકલીફ આવી. ફોનમાં જગ્યા તપાસો.')}}
+function save(){S.mt=Date.now();S.dirty=true;store();schedulePush()}
 
 let view='home', form=null, editing=null, installEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='home')render()});
@@ -378,6 +384,7 @@ function vHome(){
      '<div class="row"><span class="l">કુલ ખર્ચ / ઉપાડ</span><span class="v neg">'+rs(c.exp)+'</span></div>'+
      '<div class="row big total"><span class="l">'+(c.bNet>=0?'ભાગિયાને આપવાના':'ભાગિયા પાસે લેવાના')+'</span><span class="v '+(c.bNet>=0?'pos':'neg')+'">'+rs(Math.abs(c.bNet))+'</span></div></section>';
   h+='<div class="bigbtns"><button class="bb add" data-new="1"><span class="ic">✍️</span>નવી નોંધ</button><button class="bb mic" data-mic="1"><span class="ic">🎤</span>બોલીને નોંધ</button></div>';
+  if(fbReady&&!fbUser)h+=loginCard();
   if(installEv)h+='<button class="btn primary" data-install="1" style="background:var(--red);border-color:var(--red)">📲 આ એપ ફોનમાં ઉમેરો</button>';
   h+='<h2 class="sec">આ વર્ષની નોંધો</h2>';
   const es=c.es.slice().sort((x,y)=>(y.d||'').localeCompare(x.d||'')||y.ts-x.ts);
@@ -448,7 +455,8 @@ function vHisab(){
   return h;
 }
 function vSettings(){
-  let h='<div class="card"><h3>👨‍🌾 ખેડૂતની વિગત</h3><label class="f" for="sOwner">ખેડૂતનું નામ</label><input class="inp" id="sOwner" value="'+esc(S.owner)+'" placeholder="જેમ કે: રમેશભાઈ પટેલ">'+
+  let h=fbUser?'<div class="cloud"><b>☁️ ઓનલાઇન બેકઅપ ચાલુ છે</b><p class="hint" style="margin:6px 0">લોગિન: '+esc(fbUser.email||'')+'<br>દરેક નોંધ જાતે ઓનલાઇન સચવાય છે. ફોન બદલો તો આ જ Gmail થી લોગિન કરજો.</p><button class="btn" data-logout="1">લોગઆઉટ</button></div>':(fbReady?loginCard():'');
+  h+='<div class="card"><h3>👨‍🌾 ખેડૂતની વિગત</h3><label class="f" for="sOwner">ખેડૂતનું નામ</label><input class="inp" id="sOwner" value="'+esc(S.owner)+'" placeholder="જેમ કે: રમેશભાઈ પટેલ">'+
     '<label class="f" for="sTitle">એપ ઉપર દેખાતું નામ</label><input class="inp" id="sTitle" value="'+esc(S.title)+'"></div>';
   h+='<div class="card"><h3>📅 વર્ષ</h3><select class="inp" id="sYear">'+S.years.map(y=>'<option value="'+y.id+'"'+(y.id===S.yearId?' selected':'')+'>'+dg(y.name)+'</option>').join('')+'</select>'+
      '<div class="btnrow"><button class="btn" data-newyear="1">➕ નવું વર્ષ શરૂ કરો</button></div><p class="hint">નવું વર્ષ શરૂ કરશો ત્યારે પૂછશે કે ગયા વર્ષના ભાગિયા ચાલુ રાખવા છે કે બદલવા.</p></div>';
@@ -467,7 +475,7 @@ function vSettings(){
   h+='<div class="card"><h3>🔢 દેખાવ</h3><label class="f">આંકડા</label><div class="chips">'+
     '<button data-digits="gu" aria-pressed="'+(S.digits==='gu')+'">ગુજરાતી ૧૨૩</button><button data-digits="en" aria-pressed="'+(S.digits==='en')+'">અંગ્રેજી 123</button></div>'+
     '<label class="f">રંગ</label><div class="chips"><button data-theme="auto" aria-pressed="'+(S.theme==='auto')+'">ફોન પ્રમાણે</button><button data-theme="light" aria-pressed="'+(S.theme==='light')+'">દિવસ</button><button data-theme="dark" aria-pressed="'+(S.theme==='dark')+'">રાત</button></div></div>';
-  h+='<div class="card"><h3>💾 બેકઅપ (ફોન બદલો ત્યારે જરૂરી)</h3><p class="hint">બધો હિસાબ ફક્ત આ ફોનમાં સચવાય છે. મહિને એક વાર બેકઅપ પોતાના WhatsApp પર મોકલી રાખો.</p>'+
+  h+='<div class="card"><h3>💾 વધારાનો બેકઅપ</h3><p class="hint">Google થી લોગિન કર્યું હોય તો હિસાબ જાતે ઓનલાઇન સચવાય છે. આ બેકઅપ વધારાની સલામતી માટે છે.</p>'+
     '<div class="btnrow"><button class="btn" data-backup="1">📤 બેકઅપ મોકલો</button><button class="btn" data-backupfile="1">📁 ફાઇલમાં સાચવો</button></div>'+
     '<label class="f" for="sRestore">બેકઅપ પાછો લાવવો હોય તો અહીં પેસ્ટ કરો</label><textarea class="inp" id="sRestore" placeholder="KHEDUT-CHOPDO:..."></textarea>'+
     '<div class="btnrow"><button class="btn" data-restore="1">📥 બેકઅપ પાછો લાવો</button></div></div>';
@@ -476,6 +484,7 @@ function vSettings(){
 }
 function vHelp(){
   return '<h2 class="sec">એપ કેવી રીતે વાપરવી</h2><ol class="steps">'+
+  '<li><div><b>પહેલી વાર “Google થી લોગિન” દબાવો.</b><br>પછી દરેક નોંધ જાતે ઓનલાઇન સચવાશે. ફોન બદલો તો એ જ Gmail થી લોગિન કરજો, હિસાબ પાછો આવી જશે.</div></li>'+
   '<li><div><b>સેટિંગમાં ભાગિયાનું નામ અને ભાગ નાખો.</b><br>દરેક ખેતરનો ભાગિયો અને તેનો ભાગ (જેમ કે ચોથો ભાગ 25%) અલગ નાખો.</div></li>'+
   '<li><div><b>ઉપર ખેતર પસંદ કરો.</b><br>જે ખેતરની નોંધ કરવી હોય તે ખેતરનું બટન દબાવો.</div></li>'+
   '<li><div><b>“નવી નોંધ” દબાવો.</b><br>ખર્ચનું ચિત્ર દબાવો (💵 ખર્ચી, 🧪 દવા, 🚜 ખેડ…), રકમ લખો અને “સાચવો” દબાવો.</div></li>'+
@@ -514,7 +523,7 @@ function saveForm(){
   readForm();
   const a=parseFloat(toEn(form.a).replace(/[^\d.]/g,''));
   if(!a||a<=0){toast('રકમ લખો.');$('#fA').focus();return}
-  const e={id:editing||uid(),y:S.yearId,f:S.farmId,t:form.t,a:Math.round(a),d:form.d||today(),note:(form.note||'').trim(),ts:Date.now()};
+  const e={id:editing||uid(),y:S.yearId,f:S.farmId,t:form.t,a:Math.round(a),d:form.d||today(),note:(form.note||'').trim(),ts:Date.now(),u:Date.now()};
   if(form.t==='k'){e.c=form.c;e.r=form.r||S.rules[form.c]}else{e.crop=form.crop;e.q=form.q;e.rate=form.rate}
   if(editing){const i=S.entries.findIndex(x=>x.id===editing);if(i>-1){e.y=S.entries[i].y;e.ts=S.entries[i].ts;S.entries[i]=e}}
   else S.entries.push(e);
@@ -535,8 +544,10 @@ document.addEventListener('click',ev=>{
   if(d.cat){readForm();form.c=d.cat;form.r=S.rules[d.cat];render();return}
   if(d.crop){readForm();form.crop=d.crop;render();return}
   if(d.save){saveForm();return}
+  if(d.login){login();return}
+  if(d.logout){logout();return}
   if(d.install){if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;render()})}return}
-  if(d.del){ask('આ નોંધ કાયમ માટે કાઢી નાખવી છે?','હા, કાઢો',()=>{S.entries=S.entries.filter(x=>x.id!==editing);save();toast('નોંધ કાઢી નાખી');go('home')});return}
+  if(d.del){ask('આ નોંધ કાયમ માટે કાઢી નાખવી છે?','હા, કાઢો',()=>{S.entries=S.entries.filter(x=>x.id!==editing);(S.del=S.del||[]).push(editing);save();toast('નોંધ કાઢી નાખી');go('home')});return}
   if(d.speak){const c=calc(S.farmId);speak(farm(S.farmId).name+'. કુલ વેચાણ '+Math.round(c.V)+' રૂપિયા. '+(c.a.name||'ભાગિયા')+'નો ભાગ '+Math.round(c.bInc)+' રૂપિયા. ખર્ચમાં ભાગિયાના ભાગે '+Math.round(c.bExp)+' રૂપિયા. ખર્ચી ઉપાડ '+Math.round(c.B)+' રૂપિયા. '+(c.bNet>=0?'ભાગિયાને આપવાના ':'ભાગિયા પાસે લેવાના ')+Math.round(Math.abs(c.bNet))+' રૂપિયા.');return}
   if(d.share){const t=hisabText(S.farmId);if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}return}
   if(d.chip){S.acc[S.yearId+'|'+d.chip].pct=+d.val;save();render();return}
@@ -561,9 +572,9 @@ document.addEventListener('click',ev=>{
     return}
   if(d.backupfile){try{const bl=new Blob(['KHEDUT-CHOPDO:'+JSON.stringify(S)],{type:'text/plain'});const u=URL.createObjectURL(bl);const a=document.createElement('a');a.href=u;a.download='khedut-chopdo-'+today()+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('ફાઇલ Download ફોલ્ડરમાં સચવાઈ.')}catch(e){toast('ફાઇલ ન બની. “બેકઅપ મોકલો” વાપરો.')}return}
   if(d.restore){const v=($('#sRestore').value||'').trim().replace(/^KHEDUT-CHOPDO:/,'');
-    try{const o=JSON.parse(v);if(!o.years||!o.entries)throw 0;ask('હાલનો હિસાબ બદલાઈને બેકઅપ વાળો આવી જશે. આગળ વધવું છે?','હા',()=>{S=o;save();toast('બેકઅપ પાછો આવી ગયો ✔');go('home')})}
+    try{const o=JSON.parse(v);if(!o.years||!o.entries)throw 0;ask('હાલનો હિસાબ બદલાઈને બેકઅપ વાળો આવી જશે. આગળ વધવું છે?','હા',()=>{const u=S.uid,em=S.email;S=o;S.uid=u;S.email=em;S.del=[];store();if(fbUser){S.mt=Date.now();S.dirty=true;store();push(true,true)}toast('બેકઅપ પાછો આવી ગયો ✔');go('home')})}
     catch(e){toast('આ બેકઅપ સાચો નથી. આખો મેસેજ કૉપી કરીને પેસ્ટ કરો.')}return}
-  if(d.reset){ask('બધો હિસાબ કાયમ માટે ભૂંસાઈ જશે. પહેલાં બેકઅપ લીધો છે?','હા, ભૂંસી નાખો',()=>{S=fresh();save();go('home')});return}
+  if(d.reset){ask('બધો હિસાબ કાયમ માટે ભૂંસાઈ જશે'+(fbUser?' (ઓનલાઇન પણ)':'')+'. પહેલાં બેકઅપ લીધો છે?','હા, ભૂંસી નાખો',()=>{const u=S.uid,em=S.email;S=fresh();S.uid=u;S.email=em;S.mt=Date.now();S.dirty=true;store();push(true,true);go('home')});return}
 });
 $('#yearChip').addEventListener('click',()=>go('settings'));
 document.addEventListener('input',ev=>{
@@ -586,7 +597,102 @@ document.addEventListener('change',ev=>{
   if(t.id==='fRule'&&form){form.r=t.value}
 });
 
+/* ---------- cloud sync (Firebase) ---------- */
+const FB_CFG={apiKey:"AIzaSyArRCpXvPu-4aEy-gy3_mjWvg7fYVrKF1M",authDomain:"kisan-khatavahi.firebaseapp.com",projectId:"kisan-khatavahi",storageBucket:"kisan-khatavahi.firebasestorage.app",messagingSenderId:"631586941359",appId:"1:631586941359:web:2340feddcc6c4c3862275a"};
+const FBV='10.14.1';
+let fbUser=null,db=null,auth=null,fbReady=false,pushT=null,pushing=false;
+const SYNC_TXT={off:'',login:'☁️ લોગિન બાકી',saving:'☁️ સચવાય છે…',ok:'☁️✔ ઓનલાઇન સચવાયું',offline:'☁️ ઇન્ટરનેટ આવે ત્યારે સચવાશે',err:'☁️ ફરી પ્રયત્ન થશે'};
+function setSync(k){const c=$('#syncChip');if(c)c.textContent=SYNC_TXT[k]||''}
+function loginCard(){return '<div class="cloud"><b>☁️ હિસાબ ઓનલાઇન સાચવો</b><p class="hint" style="margin:6px 0">એક વાર લોગિન કરો. પછી દરેક નોંધ જાતે સચવાશે અને ફોન બદલો તો પણ હિસાબ નહીં ખોવાય.</p><button class="gbtn" data-login="1"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google થી લોગિન</button></div>'}
+function loadScript(src){return new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=rej;document.head.appendChild(x)})}
+async function initFB(){
+  if(fbReady||location.protocol==='file:'||/claude|anthropic/.test(location.hostname))return;
+  try{
+    const b='https://www.gstatic.com/firebasejs/'+FBV+'/';
+    if(!window.firebase){await loadScript(b+'firebase-app-compat.js');await loadScript(b+'firebase-auth-compat.js');await loadScript(b+'firebase-firestore-compat.js')}
+    if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
+    auth=firebase.auth();db=firebase.firestore();fbReady=true;
+    auth.getRedirectResult().catch(e=>{if(e&&e.code==='auth/unauthorized-domain')toast('આ લિંક Firebase ના Authorized domains માં ઉમેરેલી નથી.')});
+    auth.onAuthStateChanged(u=>{fbUser=u;if(u)onLogin(u);else{setSync('login');if(view!=='add')render()}});
+  }catch(e){setSync(S.uid?(navigator.onLine?'err':'offline'):'off')}
+}
+async function login(){
+  if(!fbReady){toast(navigator.onLine?'થોડી વાર પછી ફરી દબાવો.':'લોગિન માટે ઇન્ટરનેટ ચાલુ કરો.');initFB();return}
+  const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+  try{await auth.signInWithPopup(pv)}
+  catch(e){
+    const c=e&&e.code;
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(pv);
+    else if(c==='auth/unauthorized-domain')toast('આ લિંક Firebase ના Authorized domains માં ઉમેરેલી નથી.');
+    else if(c==='auth/network-request-failed')toast('ઇન્ટરનેટ ચાલુ કરીને ફરી દબાવો.');
+    else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('લોગિન ન થયું. ફરી પ્રયત્ન કરો.');
+  }
+}
+function logout(){
+  const done=()=>{auth.signOut();fbUser=null;S=fresh();store();setSync('login');go('home');toast('લોગઆઉટ થયું. હિસાબ ઓનલાઇન સચવાયેલો છે.')};
+  if(S.dirty)ask('હજુ થોડી નોંધ ઓનલાઇન પહોંચી નથી. ઇન્ટરનેટ ચાલુ કરીને થોડી વાર રાહ જુઓ. છતાં લોગઆઉટ કરશો તો એ નોંધ ખોવાઈ જશે.','હા, લોગઆઉટ',done);
+  else ask('લોગઆઉટ કરવાથી આ ફોનમાંથી હિસાબ હટી જશે, પણ ઓનલાઇન સચવાયેલો રહેશે. ફરી લોગિન કરશો એટલે પાછો આવી જશે.','હા, લોગઆઉટ',done);
+}
+function mergeState(loc,cl){
+  const newer=(cl.mt||0)>(loc.mt||0)?cl:loc,older=newer===loc?cl:loc;
+  const out=JSON.parse(JSON.stringify(newer));
+  const remapY={};
+  out.years=(newer.years||[]).slice();
+  (older.years||[]).forEach(y=>{const same=out.years.find(z=>z.id===y.id);if(same)return;const byName=out.years.find(z=>z.name===y.name);if(byName)remapY[y.id]=byName.id;else out.years.push(y)});
+  out.years.sort((p,q)=>String(p.name).localeCompare(String(q.name)));
+  out.farms=(newer.farms||[]).slice();(older.farms||[]).forEach(f=>{if(!out.farms.some(z=>z.id===f.id))out.farms.push(f)});
+  const acc={};Object.entries(older.acc||{}).forEach(([k,v])=>{const[y,f]=k.split('|');acc[(remapY[y]||y)+'|'+f]=v});Object.assign(acc,newer.acc||{});out.acc=acc;
+  const del=new Set([...(loc.del||[]),...(cl.del||[])]);const m={};
+  [...(older.entries||[]),...(newer.entries||[])].forEach(e=>{e=Object.assign({},e);if(remapY[e.y])e.y=remapY[e.y];const p=m[e.id];if(!p||(e.u||e.ts||0)>=(p.u||p.ts||0))m[e.id]=e});
+  out.entries=Object.values(m).filter(e=>!del.has(e.id));out.del=[...del].slice(-2000);
+  out.mt=Math.max(loc.mt||0,cl.mt||0);
+  out.yearId=out.years.some(y=>y.id===(remapY[loc.yearId]||loc.yearId))?(remapY[loc.yearId]||loc.yearId):out.years[out.years.length-1].id;
+  out.farmId=out.farms.some(f=>f.id===loc.farmId)?loc.farmId:out.farms[0].id;
+  out.digits=loc.digits;out.theme=loc.theme;out.uid=loc.uid;out.email=loc.email;out.dirty=loc.dirty;
+  return out;
+}
+async function onLogin(u){
+  setSync('saving');
+  try{
+    const snap=await db.collection('users').doc(u.uid).get();
+    const cl=snap.exists&&snap.data().data?JSON.parse(snap.data().data):null;
+    if(S.uid&&S.uid!==u.uid)S=cl||fresh();
+    else if(cl)S=(S.entries.length===0&&!S.uid)?Object.assign(cl,{digits:S.digits,theme:S.theme,dirty:false}):mergeState(S,cl);
+    if(!S.uid)S.dirty=true;
+    S.uid=u.uid;S.email=u.email||'';store();
+    if(view!=='add')render();
+    if(!S.dirty&&cl)setSync('ok');else push(true);
+    toast('લોગિન થયું ✔ હવે હિસાબ જાતે ઓનલાઇન સચવાશે.');
+  }catch(e){setSync(navigator.onLine?'err':'offline')}
+}
+function schedulePush(){if(!fbUser||!db)return;setSync(navigator.onLine?'saving':'offline');clearTimeout(pushT);pushT=setTimeout(()=>push(),1500)}
+async function push(force,overwrite){
+  if(!fbUser||!db||pushing)return;
+  if(!S.dirty&&!force){setSync('ok');return}
+  if(!navigator.onLine){setSync('offline');return}
+  pushing=true;setSync('saving');
+  try{
+    const ref=db.collection('users').doc(fbUser.uid);
+    if(!overwrite){
+      const snap=await ref.get();
+      if(snap.exists&&snap.data().data){const cl=JSON.parse(snap.data().data);if((cl.mt||0)!==(S.mt||0)){const before=S.entries.length;S=mergeState(S,cl);store();if(before!==S.entries.length&&view!=='add')render()}}
+    }
+    const mt0=S.mt;
+    const copy=Object.assign({},S);delete copy.dirty;
+    await ref.set({data:JSON.stringify(copy),mt:S.mt||Date.now(),n:S.entries.length,t:firebase.firestore.FieldValue.serverTimestamp()});
+    if(S.mt===mt0){S.dirty=false;store()}
+    setSync(S.dirty?'saving':'ok');
+    if(S.dirty){pushing=false;return schedulePush()}
+  }catch(e){setSync(navigator.onLine?'err':'offline');clearTimeout(pushT);pushT=setTimeout(()=>push(),15000)}
+  pushing=false;
+}
+window.addEventListener('online',()=>{if(fbReady)push();else initFB()});
+window.addEventListener('offline',()=>{if(fbUser)setSync('offline')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.dirty)push()});
+
 render();
+$('#syncChip').addEventListener('click',()=>go('settings'));
+initFB();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
