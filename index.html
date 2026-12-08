@@ -197,17 +197,13 @@ const CATS=[
  {id:'khatar',n:'ખાતર',i:'🌱',r:'shared',k:['ખાતર','યુરિયા','યુરીયા','ડીએપી','dap','urea','પોટાશ','છાણિયું']},
  {id:'biyaran',n:'બિયારણ',i:'🌰',r:'shared',k:['બિયારણ','બીયારણ','બીજ','બિયાં']},
  {id:'khed',n:'ખેડ / ટ્રેક્ટર',i:'🚜',r:'shared',k:['ખેડ','ટ્રેક્ટર','ટ્રેકટર','ટેક્ટર','ટ્રેક્ટ','રોટાવેટર','કલ્ટીવેટર','વાવણી','ઓરણી','tractor']},
- {id:'piyat',n:'પિયત / લાઇટ',i:'💧',r:'shared',k:['પિયત','પાણી','લાઇટ','લાઈટ','બિલ','મોટર','બોર','કેનાલ']},
- {id:'nindaman',n:'નિંદામણ',i:'🌿',r:'shared',k:['નિંદામણ','નીંદામણ','નિંદણ','નિંદવા','કરબડી']},
- {id:'utaro',n:'ઉતારો / થ્રેશર',i:'⚙️',r:'shared',k:['થ્રેશર','થ્રેસર','ઉતારો','વીણાટ','વીણ','કાપણી','હાર્વેસ્ટર']},
- {id:'bhadu',n:'ભાડું / હેરફેર',i:'🛻',r:'shared',k:['ભાડું','ભાડુ','ભાડા','હેરફેર','ટેમ્પો','છકડો','ગાડી']},
  {id:'anya',n:'બીજો ખર્ચ',i:'📝',r:'shared',k:[]}
 ];
 const CROPS=[
  {n:'કપાસ',i:'☁️',k:['કપાસ','cotton']},{n:'મગફળી',i:'🥜',k:['મગફળી','મગફળ','શીંગ','સીંગ']},
  {n:'ઘઉં',i:'🌾',k:['ઘઉં','ઘઉ']},{n:'જીરું',i:'🌱',k:['જીરું','જીરુ']},
- {n:'એરંડા',i:'🌰',k:['એરંડા','એરંડો','દિવેલા']},{n:'ચણા',i:'🟡',k:['ચણા']},
- {n:'બાજરી',i:'🌾',k:['બાજરી','બાજરો']},{n:'ડાંગર',i:'🍚',k:['ડાંગર','ચોખા']},
+ {n:'ચણા',i:'🟡',k:['ચણા']},
+ 
  {n:'શાકભાજી',i:'🥬',k:['શાક','શાકભાજી']},{n:'બીજું',i:'📝',k:[]}
 ];
 const SALE_WORDS=['વેચાણ','વેચ્યા','વેચ્યો','વેચી','વેચ્યું','વેચ્યુ','વેચાયા','વેચાયો','આવક','વકરો','માર્કેટ'];
@@ -276,41 +272,68 @@ const W1=('એક બે ત્રણ ચાર પાંચ છ સાત આ�
 const WORDS={};W1.forEach((w,i)=>WORDS[w]=i+1);
 Object.assign(WORDS,{'દશ':10,'પચીસ':25,'છ્':6,'ત્રણસો':300,'એકસો':100,'શૂન્ય':0,'સત્તર':17,'ચૌદ':14,'અગ્યાર':11,'નેવુ':90,'એંશી':80});
 const MULT={'સો':100,'હજાર':1000,'હજારો':1000,'લાખ':100000,'કરોડ':10000000,'thousand':1000,'lakh':100000,'hundred':100};
-function parseAmount(text){
-  let t=toEn(text).replace(/,/g,'').replace(/₹/g,' ').replace(/રૂપિયા|રૂપિયો|રૂ\./g,' ');
-  const toks=t.split(/\s+/).filter(Boolean);
-  const groups=[];let total=0,cur=0,frac=0,active=false;
-  const close=()=>{if(active){if(frac&&cur){cur+=frac}groups.push(total+cur)}total=0;cur=0;frac=0;active=false};
-  for(let w of toks){
-    w=w.replace(/[^\u0A80-\u0AFF0-9.a-zA-Z]/g,'');if(!w)continue;
-    const m=w.match(/^(\d+(?:\.\d+)?)(.*)$/);
-    if(m){cur+=parseFloat(m[1]);active=true;w=m[2];if(!w)continue}
-    if(w==='સાડા'||w==='સાડાં'){frac=.5;active=true;continue}
-    if(w==='સવા'){frac=.25;active=true;continue}
-    if(w==='પોણા'){frac=-.25;active=true;continue}
-    if(w==='દોઢ'){cur+=1.5;active=true;continue}
-    if(w==='અઢી'){cur+=2.5;active=true;continue}
+const FILL=['રૂપિયા','રૂપિયો','રૂ','rs','ના','નો','ની','નું','નાં','ને','થી','માં','નો','છે','ચાલુ'];
+function tokenize(text){
+  const t=toEn(text).replace(/(\d),(\d)/g,'$1$2').replace(/₹/g,' ').replace(/રૂ\./g,' ').replace(/(\d)([^\d\s.,])/g,'$1 $2').replace(/([^\d\s.,])(\d)/g,'$1 $2');
+  return t.split(/[\s,]+/).map(w=>w.replace(/[^\u0A80-\u0AFF0-9.a-zA-Z]/g,'')).filter(Boolean);
+}
+function numGroups(toks){
+  const groups=[];let total=0,cur=0,frac=0,active=false,st=0;
+  const close=i=>{if(active){if(frac&&cur)cur+=frac;const v=total+cur;if(v>0)groups.push({v:v,s:st,e:i-1})}total=0;cur=0;frac=0;active=false};
+  const on=i=>{if(!active){active=true;st=i}};
+  toks.forEach((w,i)=>{
+    if(/^\d+(\.\d+)?$/.test(w)){on(i);cur+=parseFloat(w);return}
+    if(w==='સાડા'||w==='સાડાં'){on(i);frac=.5;return}
+    if(w==='સવા'){on(i);frac=.25;return}
+    if(w==='પોણા'){on(i);frac=-.25;return}
+    if(w==='દોઢ'){on(i);cur+=1.5;return}
+    if(w==='અઢી'){on(i);cur+=2.5;return}
     const mu=MULT[w.toLowerCase()];
-    if(mu){if(cur===0)cur=1;cur+=frac;frac=0;if(mu===100)cur*=100;else{total+=cur*mu;cur=0}active=true;continue}
-    if(WORDS[w]!=null){cur+=WORDS[w];active=true;continue}
-    if(w.length>2&&w.endsWith('સો')&&WORDS[w.slice(0,-2)]!=null){cur+=WORDS[w.slice(0,-2)]*100;active=true;continue}
-    if(w.endsWith('હજાર')&&WORDS[w.slice(0,-4)]!=null){total+=WORDS[w.slice(0,-4)]*1000;active=true;continue}
-    close();
+    if(mu){on(i);if(cur===0)cur=1;cur+=frac;frac=0;if(mu===100)cur*=100;else{total+=cur*mu;cur=0}return}
+    if(WORDS[w]!=null){on(i);cur+=WORDS[w];return}
+    if(w.length>2&&w.endsWith('સો')&&WORDS[w.slice(0,-2)]!=null){on(i);cur+=WORDS[w.slice(0,-2)]*100;return}
+    if(w.endsWith('હજાર')&&WORDS[w.slice(0,-4)]!=null){on(i);total+=WORDS[w.slice(0,-4)]*1000;return}
+    close(i);
+  });
+  close(toks.length);
+  return groups;
+}
+function nextW(toks,i){for(let k=i+1;k<toks.length;k++){if(!FILL.includes(toks[k]))return toks[k]}return ''}
+function prevW(toks,i){for(let k=i-1;k>=0;k--){if(!FILL.includes(toks[k]))return toks[k]}return ''}
+function parseAmount(text){const g=numGroups(tokenize(text));return g.length?Math.round(Math.max(...g.map(x=>x.v))):null}
+function parseSale(text){
+  const toks=tokenize(text),groups=numGroups(toks);
+  let qty=null,rate=null,total=null;const left=[];
+  const hasBhav=toks.some(t=>t.startsWith('ભાવ'));
+  groups.forEach(g=>{
+    const nw=nextW(toks,g.e),pw=prevW(toks,g.s);
+    if(['કુલ','ટોટલ','રકમ','total'].includes(pw)){total=g.v;return}
+    if(pw.startsWith('ભાવ')||['મણના','મણનો','મણે','દીઠ','મણદીઠ'].includes(pw)||nw.startsWith('ભાવ')||nw==='રૂપિયે'||nw==='રૂપિયાના'){rate=g.v;return}
+    if(qty==null&&nw.startsWith('મણ')){qty=g.v;return}
+    if(nw.startsWith('કિલો')||nw==='kg'||nw==='કીલો'){qty=(qty||0)+g.v/20;return}
+    if(qty==null&&(nw.startsWith('ક્વિન્ટલ')||nw.startsWith('ક્વિંટલ'))){qty=g.v*5;return}
+    left.push(g.v);
+  });
+  if(qty!=null&&rate==null&&total==null&&left.length){
+    if(left.length===1){if(hasBhav||left[0]<=20000)rate=left.shift();else total=left.shift()}
+    else{left.sort((a,b)=>a-b);rate=left.shift();total=left.pop()}
   }
-  close();
-  const best=groups.length?Math.max(...groups):0;
-  return best>0?Math.round(best):null;
+  if(total==null&&left.length&&!(qty!=null&&rate!=null))total=Math.max(...left);
+  let amount=total!=null?total:(qty!=null&&rate!=null?qty*rate:null);
+  if(qty!=null&&rate==null&&total!=null&&qty>0)rate=total/qty;
+  return {amount:amount!=null?Math.round(amount):null,qty:qty!=null?+qty.toFixed(2):null,rate:rate!=null?Math.round(rate):null};
 }
 function hasKw(text,toks,k){return k.includes(' ')?text.includes(k):toks.some(t=>t.startsWith(k.toLowerCase()))}
-function understand(text){
+function understand(text,curType){
   const low=toEn(text).toLowerCase();const toks=low.split(/\s+/);
-  const r={amount:parseAmount(text),type:null,cat:null,crop:null,score:0};
   const cr=CROPS.find(c=>c.k.some(k=>hasKw(low,toks,k)));
   const sale=SALE_WORDS.some(k=>hasKw(low,toks,k));
   const ct=CATS.find(c=>c.k.some(k=>hasKw(low,toks,k)));
-  if(sale||(cr&&!ct)){r.type='v';r.crop=cr?cr.n:null}
-  else if(ct){r.type='k';r.cat=ct.id}
-  r.score=(r.amount?2:0)+(r.type?1:0)+(r.cat||r.crop?1:0);
+  const r={type:null,cat:null,crop:null,amount:null,qty:null,rate:null,score:0};
+  if(sale||(cr&&!ct))r.type='v';else if(ct)r.type='k';else r.type=curType||'k';
+  if(r.type==='v'){r.crop=cr?cr.n:'બીજું';const sp=parseSale(text);r.amount=sp.amount;r.qty=sp.qty;r.rate=sp.rate}
+  else{r.cat=ct?ct.id:'anya';r.amount=parseAmount(text)}
+  r.score=(r.amount?2:0)+((ct||cr)?1:0)+(sale?1:0);
   return r;
 }
 
@@ -341,11 +364,11 @@ function listen(){
     rec=null;const b=$('#micBtn');if(b)b.classList.remove('on');
     if(!finals.length){const h=$('#heard');if(h)h.textContent='ઉદાહરણ: “દવા છંટકાવ પાંચ હજાર” અથવા “કપાસ વેચ્યો દોઢ લાખ”';return}
     let best=null,bestTxt=finals[0];
-    finals.forEach(t=>{const u=understand(t);if(!best||u.score>best.score){best=u;bestTxt=t}});
-    if(best.type)form.t=best.type;
-    if(best.cat){form.c=best.cat;form.r=S.rules[best.cat]}
-    if(best.crop)form.crop=best.crop;
-    if(best.amount)form.a=best.amount;
+    finals.forEach(t=>{const u=understand(t,form.t);if(!best||u.score>best.score){best=u;bestTxt=t}});
+    form.t=best.type;
+    if(best.type==='k'){form.c=best.cat;form.r=S.rules[best.cat];form.q='';form.rate=''}
+    else{form.crop=best.crop;form.q=best.qty!=null?best.qty:'';form.rate=best.rate!=null?best.rate:''}
+    form.a=best.amount||'';
     form.note=bestTxt;
     render();
     const h=$('#heard');if(h)h.innerHTML='તમે બોલ્યા: <b>'+esc(bestTxt)+'</b><br>બરાબર હોય તો નીચે “સાચવો” દબાવો.';
@@ -400,7 +423,7 @@ function vAdd(){
   if(!form)startForm();
   const f=form;
   let h=farmTabs();
-  h+='<div class="micbar"><button class="micbtn" id="micBtn" data-mic="1" aria-label="બોલીને લખો">🎤</button><div class="heard" id="heard">માઇક દબાવીને બોલો. ઉદાહરણ: “દવા છંટકાવ પાંચ હજાર” અથવા “કપાસ વેચ્યો દોઢ લાખ”</div></div>';
+  h+='<div class="micbar"><button class="micbtn" id="micBtn" data-mic="1" aria-label="બોલીને લખો">🎤</button><div class="heard" id="heard">માઇક દબાવીને બોલો. ઉદાહરણ: “દવા છંટકાવ પાંચ હજાર” અથવા “કપાસ સો મણ પંદરસો ના ભાવે”</div></div>';
   h+='<div class="seg" role="group"><button data-t="k" aria-pressed="'+(f.t==='k')+'">💸 ખર્ચ / ઉપાડ</button><button data-t="v" aria-pressed="'+(f.t==='v')+'">💰 વેચાણ / આવક</button></div>';
   if(f.t==='k'){
     h+='<div class="grid">'+CATS.map(c=>'<button class="tile" data-cat="'+c.id+'" aria-pressed="'+(f.c===c.id)+'"><span class="ic">'+c.i+'</span>'+c.n+'</button>').join('')+'</div>';
